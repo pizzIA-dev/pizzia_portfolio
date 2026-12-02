@@ -2,28 +2,42 @@
 
 @theme {
   --color-neon-blue: #00a2ff;
-  --color-neon-light: #00d2ff;
-  --color-deep-dark: #0a0a0a;
-  --color-surface-dark: #151515;
+  --color-neon-light: #38bdf8;
+  --color-deep-dark: #060a12;
+  --color-surface-dark: #0d1422;
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--color-deep-dark);
-    color: white;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    color: #f8fafc;
+    font-family: var(--font-sans);
     margin: 0;
     padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
   }
 }
 
 @keyframes scroll {
   0% { transform: translateX(0); }
-  100% { transform: translateX(calc(-250px * 7)); }
+  100% { transform: translateX(-50%); }
 }
 
 .animate-scroll {
-  animation: scroll 40s linear infinite;
+  display: flex;
+  width: max-content;
+  animation: scroll 36s linear infinite;
 }
 
 .animate-scroll:hover {
