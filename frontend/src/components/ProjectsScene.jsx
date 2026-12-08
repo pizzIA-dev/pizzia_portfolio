@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_URL } from '../config/api';
 
 const CATEGORIES = [
   'Todos',
@@ -53,7 +54,6 @@ export default function ProjectsScene({ onBack }) {
   };
 
   useEffect(() => {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
     fetch(`${API_URL}/api/projects/`)
       .then(res => res.json())
       .then(json => setProjects(json))
