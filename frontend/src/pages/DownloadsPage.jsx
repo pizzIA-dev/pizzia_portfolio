@@ -21,6 +21,7 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
   const [selectedCategory, setSelectedCategory] = useState('Todos');
   const [selectedDownload, setSelectedDownload] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [downloadStates, setDownloadStates] = useState({}); // { [id]: 'loading' | 'done' | 'error' }
 
   useEffect(() => {
     fetch(`${API_URL}/api/downloads/`)
@@ -63,23 +64,62 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
       ? downloads
       : downloads.filter((d) => d.category === selectedCategory);
 
-  const handleDownloadClick = (item) => {
-    const targetUrl = item.file_url || item.external_url;
-    if (!targetUrl) return;
+  const handleDownloadClick = async (item) => {
+    const resolvedFileUrl = item.file_url
+      ? item.file_url.startsWith('/')
+        ? `${API_URL}${item.file_url}`
+        : item.file_url
+      : null;
 
-    fetch(`${API_URL}/api/downloads/${item.id}/track/`, { method: 'POST' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && typeof data.download_count === 'number') {
-          setDownloads((prev) =>
-            prev.map((d) => (d.id === item.id ? { ...d, download_count: data.download_count } : d))
-          );
-          setSelectedDownload((prev) =>
-            prev && prev.id === item.id ? { ...prev, download_count: data.download_count } : prev
-          );
-        }
-      })
-      .catch(() => {});
+    if (!resolvedFileUrl && item.external_url) {
+      window.open(item.external_url, '_blank', 'noopener,noreferrer');
+      fetch(`${API_URL}/api/downloads/${item.id}/track/`, { method: 'POST' }).catch(() => {});
+      return;
+    }
+
+    if (!resolvedFileUrl || downloadStates[item.id] === 'loading') return;
+
+    setDownloadStates((prev) => ({ ...prev, [item.id]: 'loading' }));
+
+    try {
+      const response = await fetch(resolvedFileUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = item.file_name || 'descarga.zip';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+      setDownloadStates((prev) => ({ ...prev, [item.id]: 'done' }));
+      setTimeout(() => {
+        setDownloadStates((prev) => ({ ...prev, [item.id]: undefined }));
+      }, 2600);
+
+      fetch(`${API_URL}/api/downloads/${item.id}/track/`, { method: 'POST' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data.download_count === 'number') {
+            setDownloads((prev) =>
+              prev.map((d) => (d.id === item.id ? { ...d, download_count: data.download_count } : d))
+            );
+            setSelectedDownload((prev) =>
+              prev && prev.id === item.id ? { ...prev, download_count: data.download_count } : prev
+            );
+          }
+        })
+        .catch(() => {});
+    } catch (err) {
+      console.error(err);
+      setDownloadStates((prev) => ({ ...prev, [item.id]: 'error' }));
+      setTimeout(() => {
+        setDownloadStates((prev) => ({ ...prev, [item.id]: undefined }));
+      }, 3000);
+    }
   };
 
   const goHomeSection = (hash) => {
@@ -242,12 +282,8 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
           ) : filteredDownloads.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredDownloads.map((item) => {
-                const resolvedFileUrl = item.file_url
-                  ? item.file_url.startsWith('/')
-                    ? `${API_URL}${item.file_url}`
-                    : item.file_url
-                  : null;
-                const downloadHref = resolvedFileUrl || item.external_url;
+                const hasDownload = Boolean(item.file_url || item.external_url);
+                const dlState = downloadStates[item.id];
                 return (
                   <article
                     key={item.id}
@@ -305,20 +341,45 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
                     )}
 
                     <div className="mt-auto flex items-center gap-2.5 pt-3 border-t border-white/10">
-                      {downloadHref && (
-                        <a
-                          href={downloadHref}
-                          download={item.file_name || undefined}
-                          target={item.file_url ? undefined : '_blank'}
-                          rel={item.file_url ? undefined : 'noopener noreferrer'}
+                      {hasDownload && (
+                        <button
+                          type="button"
+                          disabled={dlState === 'loading'}
                           onClick={() => handleDownloadClick(item)}
-                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#00A2FF] text-[#040810] font-bold rounded-xl hover:bg-[#38BDF8] transition-colors text-xs uppercase tracking-wider"
+                          className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold rounded-xl transition-colors text-xs uppercase tracking-wider cursor-pointer disabled:cursor-wait ${
+                            dlState === 'done'
+                              ? 'bg-emerald-500 text-[#040810]'
+                              : dlState === 'error'
+                                ? 'bg-rose-500 text-white'
+                                : 'bg-[#00A2FF] text-[#040810] hover:bg-[#38BDF8] disabled:opacity-80'
+                          }`}
                         >
-                          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                          </svg>
-                          Descargar
-                        </a>
+                          {dlState === 'loading' ? (
+                            <>
+                              <svg className="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                                <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z" />
+                              </svg>
+                              Preparando...
+                            </>
+                          ) : dlState === 'done' ? (
+                            <>
+                              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                              </svg>
+                              Descargado
+                            </>
+                          ) : dlState === 'error' ? (
+                            'Error, reintentar'
+                          ) : (
+                            <>
+                              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                              </svg>
+                              Descargar
+                            </>
+                          )}
+                        </button>
                       )}
                       <button
                         type="button"
@@ -438,23 +499,44 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
                 </div>
 
                 {(selectedDownload.file_url || selectedDownload.external_url) && (
-                  <a
-                    href={
-                      (selectedDownload.file_url?.startsWith('/')
-                        ? `${API_URL}${selectedDownload.file_url}`
-                        : selectedDownload.file_url) || selectedDownload.external_url
-                    }
-                    download={selectedDownload.file_name || undefined}
-                    target={selectedDownload.file_url ? undefined : '_blank'}
-                    rel={selectedDownload.file_url ? undefined : 'noopener noreferrer'}
+                  <button
+                    type="button"
+                    disabled={downloadStates[selectedDownload.id] === 'loading'}
                     onClick={() => handleDownloadClick(selectedDownload)}
-                    className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#00A2FF] text-[#040810] font-bold rounded-xl hover:bg-[#38BDF8] transition-colors text-xs uppercase tracking-wider"
+                    className={`inline-flex items-center gap-2.5 px-6 py-3 font-bold rounded-xl transition-colors text-xs uppercase tracking-wider cursor-pointer disabled:cursor-wait ${
+                      downloadStates[selectedDownload.id] === 'done'
+                        ? 'bg-emerald-500 text-[#040810]'
+                        : downloadStates[selectedDownload.id] === 'error'
+                          ? 'bg-rose-500 text-white'
+                          : 'bg-[#00A2FF] text-[#040810] hover:bg-[#38BDF8] disabled:opacity-80'
+                    }`}
                   >
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                    </svg>
-                    Descargar {selectedDownload.file_name || 'archivo'}
-                  </a>
+                    {downloadStates[selectedDownload.id] === 'loading' ? (
+                      <>
+                        <svg className="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                          <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z" />
+                        </svg>
+                        Preparando descarga...
+                      </>
+                    ) : downloadStates[selectedDownload.id] === 'done' ? (
+                      <>
+                        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                        Descarga completada
+                      </>
+                    ) : downloadStates[selectedDownload.id] === 'error' ? (
+                      'Error al descargar, reintentar'
+                    ) : (
+                      <>
+                        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        Descargar {selectedDownload.file_name || 'archivo'}
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             </div>
