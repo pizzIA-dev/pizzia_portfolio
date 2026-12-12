@@ -242,7 +242,12 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
           ) : filteredDownloads.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredDownloads.map((item) => {
-                const downloadHref = item.file_url || item.external_url;
+                const resolvedFileUrl = item.file_url
+                  ? item.file_url.startsWith('/')
+                    ? `${API_URL}${item.file_url}`
+                    : item.file_url
+                  : null;
+                const downloadHref = resolvedFileUrl || item.external_url;
                 return (
                   <article
                     key={item.id}
@@ -434,7 +439,11 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
 
                 {(selectedDownload.file_url || selectedDownload.external_url) && (
                   <a
-                    href={selectedDownload.file_url || selectedDownload.external_url}
+                    href={
+                      (selectedDownload.file_url?.startsWith('/')
+                        ? `${API_URL}${selectedDownload.file_url}`
+                        : selectedDownload.file_url) || selectedDownload.external_url
+                    }
                     download={selectedDownload.file_name || undefined}
                     target={selectedDownload.file_url ? undefined : '_blank'}
                     rel={selectedDownload.file_url ? undefined : 'noopener noreferrer'}
