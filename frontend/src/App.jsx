@@ -6,6 +6,7 @@ import AboutScene from './components/AboutScene';
 import ProjectsScene from './components/ProjectsScene';
 import ClientsScene from './components/ClientsScene';
 import LandingPage from './pages/LandingPage';
+import DownloadsPage from './pages/DownloadsPage';
 
 const TILE_SIZE = 32;
 const MAP_WIDTH = 25; 
@@ -78,8 +79,8 @@ const PizzaSprite = () => (
 );
 
 // URL path → scene name mapping
-const PATH_TO_SCENE = { '/': 'landing', '/game': 'city', '/nosotros': 'about', '/proyectos': 'projects', '/clientes': 'clients' };
-const SCENE_TO_PATH = { landing: '/', city: '/game', about: '/nosotros', projects: '/proyectos', clients: '/clientes' };
+const PATH_TO_SCENE = { '/': 'landing', '/game': 'city', '/nosotros': 'about', '/proyectos': 'projects', '/clientes': 'clients', '/descargas': 'downloads' };
+const SCENE_TO_PATH = { landing: '/', city: '/game', about: '/nosotros', projects: '/proyectos', clients: '/clientes', downloads: '/descargas' };
 
 function App() {
   const navigate = useNavigate();
@@ -384,7 +385,19 @@ function App() {
       {currentScene === 'projects' && <ProjectsScene onBack={() => { startTransition('city'); }} />}
       {currentScene === 'clients' && <ClientsScene onBack={() => { startTransition('city'); }} />}
 
-      {currentScene === 'landing' && <LandingPage onEnterGame={() => { navigate('/game'); }} />}
+      {currentScene === 'landing' && (
+        <LandingPage
+          onEnterGame={() => { navigate('/game'); }}
+          onOpenDownloads={() => { navigate('/descargas'); window.scrollTo(0, 0); }}
+        />
+      )}
+
+      {currentScene === 'downloads' && (
+        <DownloadsPage
+          onNavigate={(path) => navigate(path)}
+          onEnterGame={() => { navigate('/game'); }}
+        />
+      )}
 
       {currentScene === 'city' && (
       <div className="game-container w-full h-[100dvh] flex items-center justify-center bg-[#02050a] overflow-hidden relative">

@@ -108,7 +108,7 @@ function StatusBadge({ status }) {
   );
 }
 
-export default function LandingPage({ onEnterGame }) {
+export default function LandingPage({ onEnterGame, onOpenDownloads }) {
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
@@ -144,6 +144,16 @@ export default function LandingPage({ onEnterGame }) {
       window.location.href = `mailto:${EMAIL_ADDRESS}`;
     }
   };
+
+  useEffect(() => {
+    if (window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  }, []);
 
   useEffect(() => {
     fetch(`${API_URL}/api/projects/`)
@@ -288,6 +298,15 @@ export default function LandingPage({ onEnterGame }) {
             <button onClick={() => scrollTo('clientes')} className="hover:text-white transition-colors cursor-pointer">
               Clientes
             </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenDownloads) onOpenDownloads();
+              }}
+              className="hover:text-[#38BDF8] transition-colors cursor-pointer"
+            >
+              Descargas
+            </button>
             <button onClick={() => scrollTo('contacto')} className="hover:text-white transition-colors cursor-pointer">
               Contacto
             </button>
@@ -344,6 +363,15 @@ export default function LandingPage({ onEnterGame }) {
             </button>
             <button onClick={() => scrollTo('clientes')} className="text-left py-2.5 px-3 rounded-lg text-slate-200 hover:bg-white/5 font-medium">
               Clientes
+            </button>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenDownloads) onOpenDownloads();
+              }}
+              className="text-left py-2.5 px-3 rounded-lg text-[#38BDF8] hover:bg-white/5 font-semibold"
+            >
+              Descargas
             </button>
             <button onClick={() => scrollTo('contacto')} className="text-left py-2.5 px-3 rounded-lg text-slate-200 hover:bg-white/5 font-medium">
               Contacto

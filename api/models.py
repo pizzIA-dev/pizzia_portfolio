@@ -1,4 +1,14 @@
+from django.conf import settings
 from django.db import models
+
+
+def get_raw_storage():
+    """Use Cloudinary raw storage for non-image files when CLOUDINARY_URL is configured."""
+    if getattr(settings, 'CLOUDINARY_URL', ''):
+        from cloudinary_storage.storage import RawMediaCloudinaryStorage
+        return RawMediaCloudinaryStorage()
+    from django.core.files.storage import FileSystemStorage
+    return FileSystemStorage()
 
 
 class About(models.Model):
@@ -79,3 +89,51 @@ class Client(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Download(models.Model):
+    CATEGORY_CHOICES = [
+        ('Mods & Videojuegos', 'Mods & Videojuegos'),
+        ('Software & Herramientas', 'Software & Herramientas'),
+        ('Utilidades & Scripts', 'Utilidades & Scripts'),
+        ('Documentación & Recursos', 'Documentación & Recursos'),
+    ]
+
+    title = models.CharField(max_length=200, verbose_name="Título")
+    version = models.CharField(max_length=40, blank=True, default='v1.0', verbose_name="Versión")
+    category = models.CharField(
+        max_length=60,
+        choices=CATEGORY_CHOICES,
+        default='Software & Herramientas',
+        verbose_name="Categoría",
+    )
+    summary = models.CharField(max_length=400, blank=True, verbose_name="Resumen breve")
+    description = models.TextField(blank=True, verbose_name="Descripción e instrucciones")
+    requirements = models.CharField(max_length=300, blank=True, verbose_name="Requisitos")
+    thumbnail = models.ImageField(
+        upload_to="downloads/thumbnails/",
+        blank=True,
+        null=True,
+        verbose_name="Miniatura",
+    )
+    file = models.FileField(
+        upload_to="downloads/files/",
+        storage=get_raw_storage,
+        blank=True,
+        null=True,
+        verbose_name="Archivo (ZIP / EXE / etc.)",
+    )
+    external_url = models.URLField(blank=True, null=True, verbose_name="Enlace externo alternativo")
+    file_size_label = models.CharField(max_length=50, blank=True, verbose_name="Tamaño (ej. 91.8 KB)")
+    download_count = models.PositiveIntegerField(default=0, verbose_name="Descargas")
+    is_published = models.BooleanField(default=True, verbose_name="Publicado")
+    order = models.PositiveIntegerField(default=0, verbose_name="Orden")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "-created_at"]
+        verbose_name = "Descarga"
+        verbose_name_plural = "Descargas"
+
+    def __str__(self):
+        return f"{self.title} ({self.version})" if self.version else self.title

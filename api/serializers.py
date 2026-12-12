@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import About, Project, ProjectImage, Client
+from .models import About, Project, ProjectImage, Client, Download
 
 
 class AboutSerializer(serializers.ModelSerializer):
@@ -49,3 +49,46 @@ class ClientSerializer(serializers.ModelSerializer):
         if obj.logo and request:
             return request.build_absolute_uri(obj.logo.url)
         return None
+
+
+class DownloadSerializer(serializers.ModelSerializer):
+    thumbnail_url = serializers.SerializerMethodField()
+    file_url = serializers.SerializerMethodField()
+    file_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Download
+        fields = [
+            'id',
+            'title',
+            'version',
+            'category',
+            'summary',
+            'description',
+            'requirements',
+            'thumbnail_url',
+            'file_url',
+            'file_name',
+            'external_url',
+            'file_size_label',
+            'download_count',
+            'order',
+            'created_at',
+        ]
+
+    def get_thumbnail_url(self, obj):
+        if not obj.thumbnail:
+            return None
+        request = self.context.get('request')
+        return request.build_absolute_uri(obj.thumbnail.url) if request else obj.thumbnail.url
+
+    def get_file_url(self, obj):
+        if not obj.file:
+            return None
+        request = self.context.get('request')
+        return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+
+    def get_file_name(self, obj):
+        if not obj.file:
+            return None
+        return obj.file.name.rsplit('/', 1)[-1]

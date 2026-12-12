@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import About, Project, ProjectImage, Client
+from .models import About, Project, ProjectImage, Client, Download
 
 
 class ProjectImageInline(admin.TabularInline):
@@ -71,3 +71,30 @@ class ClientAdmin(admin.ModelAdmin):
 @admin.register(About)
 class AboutAdmin(admin.ModelAdmin):
     list_display = ('title',)
+
+
+@admin.register(Download)
+class DownloadAdmin(admin.ModelAdmin):
+    list_display = ('title', 'version', 'category', 'file_size_label', 'download_count', 'is_published', 'order', 'thumbnail_preview')
+    list_editable = ('order', 'is_published')
+    list_filter = ('category', 'is_published')
+    search_fields = ('title', 'summary', 'description')
+    ordering = ('order', '-created_at')
+    readonly_fields = ('download_count', 'created_at')
+    fieldsets = (
+        ('Información de la Descarga', {
+            'fields': ('title', 'version', 'category', 'summary', 'description', 'requirements', 'is_published', 'order'),
+        }),
+        ('Archivos y Enlaces', {
+            'fields': ('thumbnail', 'file', 'external_url', 'file_size_label', 'download_count', 'created_at'),
+        }),
+    )
+
+    def thumbnail_preview(self, obj):
+        if obj.thumbnail:
+            return format_html(
+                '<img src="{}" style="height:45px;border-radius:4px;" />',
+                obj.thumbnail.url,
+            )
+        return "—"
+    thumbnail_preview.short_description = "Miniatura"
