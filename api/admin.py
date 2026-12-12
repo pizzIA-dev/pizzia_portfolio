@@ -90,6 +90,21 @@ class DownloadAdmin(admin.ModelAdmin):
         }),
     )
 
+    def save_model(self, request, obj, form, change):
+        uploaded = form.cleaned_data.get('file')
+        if uploaded and 'file' in form.changed_data:
+            uploaded.seek(0)
+            raw = uploaded.read()
+            obj.file_data = raw
+            obj.file_name = uploaded.name.rsplit('/', 1)[-1]
+            if not obj.file_size_label:
+                size_kb = len(raw) / 1024
+                obj.file_size_label = (
+                    f"{size_kb / 1024:.1f} MB" if size_kb >= 1024 else f"{size_kb:.1f} KB"
+                )
+            obj.file = None
+        super().save_model(request, obj, form, change)
+
     def thumbnail_preview(self, obj):
         if obj.thumbnail:
             return format_html(

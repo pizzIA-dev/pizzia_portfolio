@@ -123,6 +123,8 @@ class Download(models.Model):
         null=True,
         verbose_name="Archivo (ZIP / EXE / etc.)",
     )
+    file_name = models.CharField(max_length=255, blank=True, verbose_name="Nombre de archivo")
+    file_data = models.BinaryField(blank=True, null=True, editable=False)
     external_url = models.URLField(blank=True, null=True, verbose_name="Enlace externo alternativo")
     file_size_label = models.CharField(max_length=50, blank=True, verbose_name="Tamaño (ej. 91.8 KB)")
     download_count = models.PositiveIntegerField(default=0, verbose_name="Descargas")

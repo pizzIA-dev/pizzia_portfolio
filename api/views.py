@@ -1,4 +1,6 @@
+import mimetypes
 from django.db.models import F
+from django.http import HttpResponse
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
@@ -40,6 +42,21 @@ class DownloadViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
         context['request'] = self.request
         return context
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def file(self, request, pk=None):
+        """Serve stored binary file as an attachment without third-party CDN blocks."""
+        obj = Download.objects.filter(pk=pk, is_published=True).first()
+        if not obj or not obj.file_data:
+            return Response({'detail': 'File not found.'}, status=404)
+
+        filename = obj.file_name or 'download.zip'
+        content_type, _ = mimetypes.guess_type(filename)
+        data = bytes(obj.file_data)
+        response = HttpResponse(data, content_type=content_type or 'application/octet-stream')
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response['Content-Length'] = str(len(data))
+        return response
 
     @action(detail=True, methods=['post'], permission_classes=[AllowAny])
     def track(self, request, pk=None):

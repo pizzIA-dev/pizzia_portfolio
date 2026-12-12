@@ -304,8 +304,8 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
                         <a
                           href={downloadHref}
                           download={item.file_name || undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          target={item.file_url ? undefined : '_blank'}
+                          rel={item.file_url ? undefined : 'noopener noreferrer'}
                           onClick={() => handleDownloadClick(item)}
                           className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#00A2FF] text-[#040810] font-bold rounded-xl hover:bg-[#38BDF8] transition-colors text-xs uppercase tracking-wider"
                         >
@@ -436,8 +436,8 @@ export default function DownloadsPage({ onNavigate, onEnterGame }) {
                   <a
                     href={selectedDownload.file_url || selectedDownload.external_url}
                     download={selectedDownload.file_name || undefined}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={selectedDownload.file_url ? undefined : '_blank'}
+                    rel={selectedDownload.file_url ? undefined : 'noopener noreferrer'}
                     onClick={() => handleDownloadClick(selectedDownload)}
                     className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#00A2FF] text-[#040810] font-bold rounded-xl hover:bg-[#38BDF8] transition-colors text-xs uppercase tracking-wider"
                   >

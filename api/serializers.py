@@ -83,12 +83,18 @@ class DownloadSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(obj.thumbnail.url) if request else obj.thumbnail.url
 
     def get_file_url(self, obj):
+        if obj.file_data:
+            path = f'/api/downloads/{obj.id}/file/'
+            request = self.context.get('request')
+            return request.build_absolute_uri(path) if request else path
         if not obj.file:
             return None
         request = self.context.get('request')
         return request.build_absolute_uri(obj.file.url) if request else obj.file.url
 
     def get_file_name(self, obj):
+        if obj.file_name:
+            return obj.file_name
         if not obj.file:
             return None
         return obj.file.name.rsplit('/', 1)[-1]
